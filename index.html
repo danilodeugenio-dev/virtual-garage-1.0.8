@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+<title>Virtual Garage — Carousel + Upgraded</title>
+<style>
+:root{--bg:#0b0f14;--panel:#0f172a;--text:#e5e7eb;--muted:#94a3b8;--line:#1f2937;--good:#22c55e;--accent:#60a5fa}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(10,16,25,.85);backdrop-filter:blur(8px);border-bottom:1px solid #0b1220}
+.brand{font-weight:800;letter-spacing:.3px} .tag{font-size:12px;color:#93c5fd;border:1px solid #1e293b;padding:2px 8px;border-radius:999px}
+main{padding:12px;display:grid;gap:12px}
+.panel{background:linear-gradient(180deg,#0f172a,#0b1220);border:1px solid #0b1220;border-radius:14px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.carousel{display:flex;gap:8px;overflow-x:auto;padding:6px}
+.item{width:86px;height:62px;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto;cursor:pointer;position:relative;background:#0b0f14}
+.item img{width:100%;height:100%;object-fit:cover}
+.item.active::after{content:'';position:absolute;inset:-2px;border:2px solid white;border-radius:10px}
+.hero{width:100%;height:260px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b0f14;display:grid;place-items:center}
+.hero img{width:100%;height:100%;object-fit:contain;image-rendering:auto;transition:transform .25s ease}
+.controls{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#cbd5e1;margin-top:8px}
+.toggle{display:flex;gap:8px;align-items:center}
+.toggle input{width:40px;height:22px;appearance:none;background:#0b1220;border:1px solid var(--line);border-radius:999px;position:relative;outline:none;cursor:pointer}
+.toggle input:checked{background:#13314f;border-color:#60a5fa}
+.toggle input::after{content:'';position:absolute;width:18px;height:18px;background:#e5e7eb;border-radius:50%;top:1.5px;left:1.5px;transition:left .2s}
+.toggle input:checked::after{left:20px}
+table{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
+th,td{padding:10px;border-bottom:1px solid var(--line);font-size:14px}
+thead th{text-align:left;background:#0b1220;color:#cbd5e1}
+tbody tr:last-child td{border-bottom:none}
+.delta{color:var(--good);font-weight:700}
+.upgrade-summary{margin-top:8px;font-size:13px;color:#cbd5e1;display:none}
+.upgrade-summary ul{margin:6px 0 0 16px; padding:0}
+.fade-in{animation:fade .25s ease both}
+@keyframes fade {from{opacity:0; transform:scale(.995)} to{opacity:1; transform:scale(1)}}
+</style>
+</head>
+<body>
+<header><div class="brand">🏁 Virtual Garage</div><div class="tag">Carousel build</div></header>
+<main>
+  <section class="panel">
+    <div class="carousel" id="carousel"></div>
+  </section>
+
+  <section class="panel">
+    <div class="hero"><img id="hero" alt=""/></div>
+    <div class="controls">
+      <div id="modelLabel">—</div>
+      <label class="toggle">Upgraded
+        <input type="checkbox" id="toggleUp"/>
+      </label>
+    </div>
+
+    <table>
+      <thead><tr><th></th><th>Stock</th><th id="colUp" style="display:none">Upgraded</th><th id="colD" style="display:none"></th></tr></thead>
+      <tbody>
+        <tr><td>Horsepower</td><td id="hpS">—</td><td id="hpU" style="display:none">—</td><td class="delta" id="hpD" style="display:none">—</td></tr>
+        <tr><td>Torque</td><td id="tqS">—</td><td id="tqU" style="display:none">—</td><td class="delta" id="tqD" style="display:none">—</td></tr>
+        <tr><td>Weight</td><td id="wtS">—</td><td id="wtU" style="display:none">—</td><td class="delta" id="wtD" style="display:none">—</td></tr>
+        <tr><td>0–60 mph</td><td id="zS">—</td><td id="zU" style="display:none">—</td><td class="delta" id="zD" style="display:none">—</td></tr>
+      </tbody>
+    </table>
+
+    <div class="upgrade-summary" id="upgradeSummary">
+      <strong>What was upgraded:</strong>
+      <ul id="upgradeList"></ul>
+    </div>
+  </section>
+</main>
+
+<script>
+const DATA = {"nissan-350z": {"label": "2003 Nissan 350Z", "thumb": "nissan-350z-stock.png", "stock": {"img": "nissan-350z-stock.png", "hp": 287, "tq": 274, "weight": 3230, "zeroTo60": 5.4}, "upgraded": {"img": "nissan-350z-upgraded.png", "hp": 315, "tq": 292, "weight": 3180, "zeroTo60": 5.1}, "upgrades": ["ECU tune Stage 1", "High-flow intake", "Cat-back exhaust", "Lightweight wheels (-8 lbs)"]}, "bmw-e36": {"label": "BMW E36 M Coupé", "thumb": "bmw-e36-stock.png", "stock": {"img": "bmw-e36-stock.png", "hp": 240, "tq": 236, "weight": 3175, "zeroTo60": 5.6}, "upgraded": {"img": "bmw-e36-upgraded.png", "hp": 275, "tq": 265, "weight": 3125, "zeroTo60": 5.2}, "upgrades": ["ECU remap", "Stainless exhaust", "Cold-air intake", "Coilovers -25mm"]}, "subaru-wrx": {"label": "Subaru WRX", "thumb": "subaru-wrx-stock.png", "stock": {"img": "subaru-wrx-stock.png", "hp": 268, "tq": 258, "weight": 3360, "zeroTo60": 5.7}, "upgraded": {"img": "subaru-wrx-upgraded.png", "hp": 300, "tq": 305, "weight": 3320, "zeroTo60": 5.3}, "upgrades": ["Stage 1 tune", "Turbo-back exhaust", "Top-mount intercooler", "Strut brace"]}, "lamborghini-gallardo": {"label": "Lamborghini Gallardo", "thumb": "lamborghini-gallardo-stock.png", "stock": {"img": "lamborghini-gallardo-stock.png", "hp": 520, "tq": 376, "weight": 3250, "zeroTo60": 3.7}, "upgraded": {"img": "lamborghini-gallardo-upgraded.png", "hp": 560, "tq": 398, "weight": 3220, "zeroTo60": 3.5}, "upgrades": ["Performance ECU", "Titanium exhaust", "Lightweight brake kit", "Aero lip kit"]}};
+const models = Object.keys(DATA);
+const carousel = document.getElementById('carousel');
+const hero = document.getElementById('hero');
+const modelLabel = document.getElementById('modelLabel');
+const toggleUp = document.getElementById('toggleUp');
+
+const hpS=document.getElementById('hpS'), hpU=document.getElementById('hpU'), hpD=document.getElementById('hpD');
+const tqS=document.getElementById('tqS'), tqU=document.getElementById('tqU'), tqD=document.getElementById('tqD');
+const wtS=document.getElementById('wtS'), wtU=document.getElementById('wtU'), wtD=document.getElementById('wtD');
+const zS=document.getElementById('zS'), zU=document.getElementById('zU'), zD=document.getElementById('zD');
+const colUp=document.getElementById('colUp'), colD=document.getElementById('colD');
+const upSummary=document.getElementById('upgradeSummary'), upList=document.getElementById('upgradeList');
+
+let current = models[0];
+
+function buildCarousel(){
+  carousel.innerHTML = '';
+  models.forEach((key)=>{
+    const it = document.createElement('div');
+    it.className = 'item' + (key===current ? ' active' : '');
+    it.dataset.key = key;
+    it.innerHTML = '<img src="'+DATA[key].thumb+'" alt="'+DATA[key].label+'"/>';
+    carousel.appendChild(it);
+  });
+}
+
+function setColumnsVisible(show){
+  [colUp, colD, hpU, hpD, tqU, tqD, wtU, wtD, zU, zD].forEach(el=>{
+    el.style.display = show ? '' : 'none';
+  });
+  upSummary.style.display = show ? 'block' : 'none';
+}
+
+function render(){
+  const m = DATA[current];
+  modelLabel.textContent = m.label + (toggleUp.checked ? " — Upgraded" : " — Stock");
+  const img = toggleUp.checked ? m.upgraded.img : m.stock.img;
+  hero.src = img;
+  hero.classList.remove('fade-in'); void hero.offsetWidth; hero.classList.add('fade-in');
+
+  hpS.textContent = m.stock.hp;
+  tqS.textContent = m.stock.tq + ' lb-ft';
+  wtS.textContent = m.stock.weight.toLocaleString('en-US') + ' lbs';
+  zS.textContent = m.stock.zeroTo60.toFixed(1) + ' s';
+
+  if (toggleUp.checked){
+    hpU.textContent = m.upgraded.hp;   hpD.textContent = '+' + (m.upgraded.hp - m.stock.hp);
+    tqU.textContent = m.upgraded.tq + ' lb-ft'; tqD.textContent = '+' + (m.upgraded.tq - m.stock.tq);
+    wtU.textContent = m.upgraded.weight.toLocaleString('en-US') + ' lbs'; const dW = m.upgraded.weight - m.stock.weight; wtD.textContent = (dW>0?'+':'') + dW.toString();
+    const dZ = m.upgraded.zeroTo60 - m.stock.zeroTo60; zU.textContent = m.upgraded.zeroTo60.toFixed(1) + ' s'; zD.textContent = (dZ>0?'+':'') + dZ.toFixed(1) + ' s';
+
+    upList.innerHTML = '';
+    m.upgrades.forEach(u=>{ const li=document.createElement('li'); li.textContent=u; upList.appendChild(li); });
+  }
+  setColumnsVisible(toggleUp.checked);
+}
+
+carousel.addEventListener('click', (e)=>{
+  const it = e.target.closest('.item'); if(!it) return;
+  current = it.dataset.key;
+  document.querySelectorAll('.item').forEach(el=>el.classList.remove('active'));
+  it.classList.add('active');
+  render();
+});
+
+toggleUp.addEventListener('change', render);
+
+buildCarousel();
+render();
+</script>
+</body>
+</html>
